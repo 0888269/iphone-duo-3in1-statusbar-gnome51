@@ -16,7 +16,8 @@ menu, so power mode, night light and airplane mode stay where they were.
   and the overview.
 - Four dots on the lower arc map to volume: silent shows none, 25% lights
   one, 50% two, 75% three, full volume lights all four.
-- Airplane mode fades the whole icon to 30% and drops the dots.
+- In airplane mode the Wi-Fi glyph is swapped for an airplane; the dots are
+  dropped, and the ring stays put so the icon keeps its footprint.
 - The button itself is untouched: clicks, keyboard focus, the menu anchor
   and the menu contents are all native.
 
@@ -47,9 +48,14 @@ Log out and back in again.
 
 - Developed and tested on CachyOS, GNOME Shell 51.2, Wayland.
 - The uuid stays `ringtray@hermes`; the display name is iPhone Duo 3-in-1.
-- Two internal interfaces are used: `quickSettings._indicators` for placement
-  and `getMixerControl()` from `status/volume.js` for the volume level. If a
-  future Shell release moves either, the extension needs a matching change.
+- Three internal interfaces are used: `quickSettings._indicators` for
+  placement, `getMixerControl()` from `status/volume.js` for the volume level,
+  and `getRfkillManager()` from `status/rfkill.js` for airplane mode. If a
+  future Shell release moves any of them, the extension needs a matching
+  change.
+- The three glyph masks (`ring-base.png`, `ring-arc.png`, `plane-base.png`)
+  are all 116×116 with the arc centre at (58, 58); the airplane is Adwaita's
+  `airplane-mode-symbolic`, rasterised to the same optical size as the Wi-Fi.
 
 ## License
 
@@ -68,7 +74,7 @@ MIT
 - 隐藏原生图标（网络、蓝牙、音量、亮度、电池等），在同一位置画一个圆环。
 - 圆环和 Wi-Fi 取自参考图，作为 alpha 蒙版填充主题前景色，因此会跟随明暗主题和概述页自动变色。
 - 下方弧线上四个点对应音量：静音全灰，25% 亮一个，50% 亮两个，75% 亮三个，满音量四个全亮。
-- 飞行模式整体压到 30% 透明度并去掉四个点。
+- 飞行模式时中心的 Wi-Fi 换成飞机，四个点省掉；圆环留在原处，图标占位不变。
 - 按钮本身没动，点击、键盘焦点、菜单锚点和菜单内容都是原生的。
 
 ## 安装
@@ -96,7 +102,8 @@ rm -rf ~/.local/share/gnome-shell/extensions/ringtray@hermes
 
 - 在 CachyOS + GNOME Shell 51.2 + Wayland 上开发测试。
 - uuid 沿用 `ringtray@hermes`，显示名是 iPhone Duo 3-in-1。
-- 用了两个内部接口：`quickSettings._indicators` 决定插在哪，`status/volume.js` 的 `getMixerControl()` 取音量。以后 Shell 大版本动这两处，扩展要跟着改。
+- 用了三个内部接口：`quickSettings._indicators` 决定插在哪，`status/volume.js` 的 `getMixerControl()` 取音量，`status/rfkill.js` 的 `getRfkillManager()` 取飞行模式。以后 Shell 大版本动这三处，扩展要跟着改。
+- 三张字形蒙版（`ring-base.png`、`ring-arc.png`、`plane-base.png`）统一 116×116、弧心在 (58, 58)；飞机取自 Adwaita 的 `airplane-mode-symbolic`，栅格化到跟 Wi-Fi 相近的视觉大小。
 
 ## 许可
 

@@ -1,10 +1,10 @@
 // Ring Tray：把顶栏原生快速设置按钮里的一排状态图标换成圆环指示器
-// 圆环中心是 Wi-Fi，下方四个点表示音量；点击弹出的仍是原生快速设置菜单
+// 中心是 Wi-Fi，下方四个点跟音量走；飞行模式时中心换成飞机。
+// 点击弹出的仍是原生快速设置菜单。
 
 import Cairo from 'cairo';
 import Gdk from 'gi://Gdk';
 import GdkPixbuf from 'gi://GdkPixbuf';
-import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
@@ -14,43 +14,49 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const N_VOLUME_DOTS = 4;
 
+// 三张 116×116 的纯 alpha 蒙版，弧心都落在图正中 (58, 58)，弧半径 47.6：
+// ring-base.png 是弧 + Wi-Fi，ring-arc.png 只有弧，plane-base.png 是飞机。
+const MASK_SIZE = 116;
+const ARC_RADIUS = 47.6;
+const DOT_RADIUS = 5.2;
+const DOT_ANGLES = [121, 100, 80, 60];
+
 // ─── 圆环指示器 ─────────────────────────────────────────────────
-//
-// 弧和 Wi-Fi 直接用参考图（ring-base.png，116×116，弧心在图正中 (58, 58)，
-// 弧半径 47.6），下方四个音量点按同一几何用代码画在同一张画布上。
 
 const RingIndicator = GObject.registerClass(
 class RingIndicator extends St.DrawingArea {
     _init() {
         super._init({style_class: 'ringtray-canvas'});
         this._volume = 0;       // 0~1，静音或无输出流时为 0
-        this._online = false;
         this._airplane = false;
-        this._pixbuf = null;
-        this._maskSurface = null;
+        this._wifiMask = null;
+        this._arcMask = null;
+        this._planeMask = null;
         this.connect('repaint', () => this._draw());
     }
 
-    setImage(path) {
-        this._pixbuf = GdkPixbuf.Pixbuf.new_from_file(path);
-        // 先把 pixbuf 画到一张透明 surface 上，之后拿它当形状蒙版
-        const w = this._pixbuf.get_width();
-        const h = this._pixbuf.get_height();
-        const surface = new Cairo.ImageSurface(Cairo.Format.ARGB32, w, h);
+    // PNG 是纯 alpha 形状，先画到透明 surface 上，之后当蒙版用
+    _loadMask(path) {
+        const pixbuf = GdkPixbuf.Pixbuf.new_from_file(path);
+        const surface = new Cairo.ImageSurface(Cairo.Format.ARGB32,
+            pixbuf.get_width(), pixbuf.get_height());
         const cr = new Cairo.Context(surface);
-        Gdk.cairo_set_source_pixbuf(cr, this._pixbuf, 0, 0);
+        Gdk.cairo_set_source_pixbuf(cr, pixbuf, 0, 0);
         cr.paint();
-        this._maskSurface = surface;
+        return surface;
+    }
+
+    loadMasks(dir) {
+        this._wifiMask = this._loadMask(`${dir}/ring-base.png`);
+        this._arcMask = this._loadMask(`${dir}/ring-arc.png`);
+        this._planeMask = this._loadMask(`${dir}/plane-base.png`);
         this.queue_repaint();
     }
 
-    set_state(volume, online, airplane) {
-        if (volume === this._volume &&
-            online === this._online &&
-            airplane === this._airplane)
+    set_state(volume, airplane) {
+        if (volume === this._volume && airplane === this._airplane)
             return;
         this._volume = volume;
-        this._online = online;
         this._airplane = airplane;
         this.queue_repaint();
     }
@@ -61,41 +67,43 @@ class RingIndicator extends St.DrawingArea {
         cr.setOperator(Cairo.Operator.CLEAR);
         cr.paint();
         cr.setOperator(Cairo.Operator.OVER);
-        if (w <= 0 || h <= 0 || !this._pixbuf)
+        if (w <= 0 || h <= 0 || !this._wifiMask)
             return;
 
-        // 图片是正方形，弧心就落在图正中 (58, 58)，弧半径 47.6，点半径 5.2。
-        // 画布也是正方形，等比铺满并居中——点在图内 88~106 行，不会被裁掉。
-        const IW = this._pixbuf.get_width();
-        const IH = this._pixbuf.get_height();
-        const s = Math.min(w / IW, h / IH);
-        const dx = (w - IW * s) / 2;
-        const dy = (h - IH * s) / 2;
+        // 画布是正方形，等比铺满并居中；点在蒙版内 88~106 行，不会被裁掉
+        const s = Math.min(w / MASK_SIZE, h / MASK_SIZE);
+        const dx = (w - MASK_SIZE * s) / 2;
+        const dy = (h - MASK_SIZE * s) / 2;
 
         // 颜色跟主题走（顶栏 #ffffff，概述页 #fafafb），不写死
         const fg = this.get_theme_node().get_foreground_color();
-        const ink = [fg.red / 255, fg.green / 255, fg.blue / 255,
-            (fg.alpha / 255) * (this._airplane ? 0.3 : 1)];
+        const ink = [fg.red / 255, fg.green / 255, fg.blue / 255, fg.alpha / 255];
         const inkDim = [ink[0], ink[1], ink[2], ink[3] * 0.25];
 
-        // 画弧 + Wi-Fi：PNG 是纯 alpha 蒙版，用前景色填
         cr.save();
         cr.translate(dx, dy);
         cr.scale(s, s);
         cr.setSourceRGBA(...ink);
-        cr.mask(new Cairo.SurfacePattern(this._maskSurface));
-        cr.restore();
-        if (this._airplane)
-            return;
 
-        // 四个音量点：和图片同一个缩放。0 全淡，之后每 25% 亮一个
-        const cx = dx + IW / 2 * s;
-        const cy = dy + IH / 2 * s;
-        const R = 47.6 * s;
-        const dotR = 5.2 * s;
+        // 飞行模式下中心换成飞机，音量点没有意义就一起省掉
+        if (this._airplane) {
+            cr.mask(new Cairo.SurfacePattern(this._arcMask));
+            cr.mask(new Cairo.SurfacePattern(this._planeMask));
+            cr.restore();
+            return;
+        }
+
+        cr.mask(new Cairo.SurfacePattern(this._wifiMask));
+        cr.restore();
+
+        // 四个音量点：和蒙版同一坐标，0 全淡，之后每 25% 亮一个
+        const cx = dx + MASK_SIZE / 2 * s;
+        const cy = dy + MASK_SIZE / 2 * s;
+        const R = ARC_RADIUS * s;
+        const dotR = DOT_RADIUS * s;
         const deg = Math.PI / 180;
         const lit = Math.ceil(this._volume * N_VOLUME_DOTS);
-        [121, 100, 80, 60].forEach((a, i) => {
+        DOT_ANGLES.forEach((a, i) => {
             cr.setSourceRGBA(...(i < lit ? ink : inkDim));
             cr.arc(cx + R * Math.cos(a * deg), cy + R * Math.sin(a * deg),
                 dotR, 0, 2 * Math.PI);
@@ -109,12 +117,8 @@ class RingIndicator extends St.DrawingArea {
 export default class RingTrayExtension extends Extension {
     async enable() {
         this._signals = [];
-        this._client = null;
-        this._online = false;
         this._volume = 0;
-
-        const qs = Main.panel.statusArea.quickSettings;
-        this._rfkill = qs._rfkill ?? null;
+        this._airplane = false;
 
         // 音量直接听 Gvc 的默认 sink：不走 QuickSettings 的私有字段，
         // 免得跟随内部实现改名（51.x 里那层包装换过好几次）。
@@ -143,43 +147,36 @@ export default class RingTrayExtension extends Extension {
             logError(e, 'ringtray: 挂音量信号失败');
         }
 
-        this._ring = new RingIndicator();
-        this._ring.setImage(`${this.path}/ring-base.png`);
-        this._insertRing();
-        this._connectSources();
-        this._sync();
+        // 飞行模式同理：qs._rfkill 是那个 Indicator 本身，它没有
+        // airplane-mode 属性（图标是它的子 actor，状态在另一个单例上），
+        // 所以直接问 rfkill 模块要 manager。
+        this._rfkill = null;
+        try {
+            const rfMod = await import(
+                'resource:///org/gnome/shell/ui/status/rfkill.js');
+            this._rfkill = rfMod.getRfkillManager();
+            this._track(this._rfkill, 'notify::airplane-mode',
+                () => this._sync());
+        } catch (e) {
+            logError(e, 'ringtray: 拿不到飞行模式状态');
+        }
 
-        // NetworkManager 客户端是异步就绪的，等它好了再补挂监听
-        this._netWait = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
-            const q = Main.panel.statusArea.quickSettings;
-            if (!this._rfkill && q._rfkill) {
-                this._rfkill = q._rfkill;
-                this._track(this._rfkill, 'notify::airplane-mode',
-                    () => this._sync());
-            }
-            const c = q._network?._client;
-            if (c && c !== this._client) {
-                this._connectNetwork(c);
-                this._sync();
-            }
-            return c && this._rfkill
-                ? GLib.SOURCE_REMOVE
-                : GLib.SOURCE_CONTINUE;
-        });
+        this._ring = new RingIndicator();
+        this._ring.loadMasks(this.path);
+        this._insertRing();
+        this._syncVolume();
+        this._sync();
     }
 
     disable() {
         for (const s of this._signals)
             s.obj.disconnect(s.id);
         this._signals = [];
-        if (this._netWait) {
-            GLib.source_remove(this._netWait);
-            this._netWait = 0;
-        }
         this._sink?.disconnectObject(this);
         this._sink = null;
         this._mixer?.disconnectObject(this);
         this._mixer = null;
+        this._rfkill = null;
         if (this._indicators) {
             if (this._ring && this._ring.get_parent() === this._indicators)
                 this._indicators.remove_child(this._ring);
@@ -219,24 +216,6 @@ export default class RingTrayExtension extends Extension {
         this._signals.push({obj, id});
     }
 
-    _connectSources() {
-        const qs = Main.panel.statusArea.quickSettings;
-        if (this._rfkill)
-            this._track(this._rfkill, 'notify::airplane-mode',
-                () => this._sync());
-        if (qs._network?._client)
-            this._connectNetwork(qs._network._client);
-        this._syncVolume();
-    }
-
-    _connectNetwork(client) {
-        this._client = client;
-        this._track(client, 'notify::primary-connection', () => this._sync());
-        this._track(client, 'notify::wireless-enabled', () => this._sync());
-        this._track(client, 'notify::activating-connection', () => this._sync());
-        this._track(client, 'notify::connectivity', () => this._sync());
-    }
-
     _syncVolume() {
         const mixer = this._mixer;
         let sink = null;
@@ -262,8 +241,7 @@ export default class RingTrayExtension extends Extension {
             ? Math.min(1, Math.max(0, vol))
             : 0;
 
-        this._ring?.set_state(this._volume, this._online,
-            this._rfkill?.airplaneMode ?? false);
+        this._ring?.set_state(this._volume, this._airplane);
 
         // 只在变化时打一行，方便重登后对着 journalctl 排查
         if (this._volume !== this._lastLogged) {
@@ -279,14 +257,13 @@ export default class RingTrayExtension extends Extension {
 
     _sync() {
         this._hideStrays();
-        const airplane = this._rfkill?.airplaneMode ?? false;
-        let online = false;
-        const conn = this._client?.get_primary_connection?.() ?? null;
-        if (conn) {
-            online = true;
+        let airplane = false;
+        try {
+            airplane = this._rfkill?.airplane_mode ?? false;
+        } catch {
+            airplane = false;   // D-Bus 代理还没起好
         }
-        this._online = online;
-        this._ring?.set_state(this._volume, online, airplane);
+        this._airplane = airplane;
+        this._ring?.set_state(this._volume, airplane);
     }
-
 }
