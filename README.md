@@ -1,9 +1,11 @@
 # iPhone Duo 3-in-1 status bar icon (GNOME 51)
 
 Replaces the row of status icons inside the GNOME 51 quick-settings button
-with a single ring: Wi-Fi in the centre, four dots beneath it that light up
-with the output volume. Clicking it still opens the stock quick-settings
-menu, so power mode, night light and airplane mode stay where they were.
+with a single ring: Wi-Fi in the centre when there is a live connection,
+four dots beneath it that light up with the output volume. Offline the ring
+stays empty, in airplane mode the centre becomes an airplane. Clicking it
+still opens the stock quick-settings menu, so power mode, night light and
+airplane mode stay where they were.
 
 ![preview](docs/preview.png)
 
@@ -16,10 +18,13 @@ menu, so power mode, night light and airplane mode stay where they were.
   and the overview.
 - Four dots on the lower arc map to volume: silent shows none, 25% lights
   one, 50% two, 75% three, full volume lights all four.
-- In airplane mode the Wi-Fi glyph is swapped for an airplane; the dots are
-  dropped, and the ring stays put so the icon keeps its footprint.
+- Without an active connection the centre is left empty and the dots are
+  dropped, so the icon never claims Wi-Fi that isn't there.
+- In airplane mode the centre becomes an airplane; the dots are dropped, and
+  the ring stays put so the icon keeps its footprint.
 - The button itself is untouched: clicks, keyboard focus, the menu anchor
-  and the menu contents are all native.
+  and the menu contents are all native. Native icons are kept hidden even
+  when the Shell tries to show them again on its own.
 
 ## Install
 
@@ -32,8 +37,8 @@ gnome-extensions enable ringtray@hermes
 Then log out and back in. GNOME caches extension modules per session, and on
 Wayland toggling the extension off and on does not reload the code.
 
-No extra packages needed. The volume source is Gvc, which ships with
-gnome-shell.
+No extra packages needed. Volume comes from Gvc and connection state from
+NetworkManager, both shipped with gnome-shell.
 
 ## Uninstall
 
@@ -70,7 +75,7 @@ MIT for the code. The Adwaita glyph keeps its own licence, noted above.
 
 # iPhone Duo 三合一状态栏图标（GNOME 51）
 
-把 GNOME 51 快速设置按钮里那排状态图标换成一个圆环：中心是 Wi-Fi，下方四个点跟着输出音量亮。点它弹出的仍是系统原生的快速设置菜单，电源模式、夜间模式、飞行模式都还在原来的位置。
+把 GNOME 51 快速设置按钮里那排状态图标换成一个圆环：有网时中心是 Wi-Fi，下方四个点跟着输出音量亮；没网时中心留空，飞行模式时中心换成飞机。点它弹出的仍是系统原生的快速设置菜单，电源模式、夜间模式、飞行模式都还在原来的位置。
 
 ![预览](docs/preview.png)
 
@@ -79,8 +84,9 @@ MIT for the code. The Adwaita glyph keeps its own licence, noted above.
 - 隐藏原生图标（网络、蓝牙、音量、亮度、电池等），在同一位置画一个圆环。
 - 圆环和 Wi-Fi 取自参考图，作为 alpha 蒙版填充主题前景色，因此会跟随明暗主题和概述页自动变色。
 - 下方弧线上四个点对应音量：静音全灰，25% 亮一个，50% 亮两个，75% 亮三个，满音量四个全亮。
-- 飞行模式时中心的 Wi-Fi 换成飞机，四个点省掉；圆环留在原处，图标占位不变。
-- 按钮本身没动，点击、键盘焦点、菜单锚点和菜单内容都是原生的。
+- 没有已激活的连接时中心留空、四个点也不画，避免显示着 Wi-Fi 其实没网。
+- 飞行模式时中心换成飞机，四个点省掉；圆环留在原处，图标占位不变。
+- 按钮本身没动，点击、键盘焦点、菜单锚点和菜单内容都是原生的；原生图标即使被系统重新 show 出来，也会被再次藏回去。
 
 ## 安装
 
@@ -92,7 +98,7 @@ gnome-extensions enable ringtray@hermes
 
 然后注销重新登录。GNOME 按会话缓存扩展模块，Wayland 下把扩展关了再开不会重新加载代码。
 
-不需要装任何额外依赖，音量数据来自 gnome-shell 自带的 Gvc。
+不需要装任何额外依赖，音量来自 gnome-shell 自带的 Gvc，联网状态来自同为自带的 NetworkManager。
 
 ## 卸载
 

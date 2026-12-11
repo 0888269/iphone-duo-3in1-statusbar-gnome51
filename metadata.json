@@ -1,10 +1,10 @@
 {
   "name": "iPhone Duo 3-in1",
-  "description": "Replaces the row of status icons in the GNOME 51 quick-settings button with one ring: Wi-Fi in the centre, four dots below that light up with the volume, and an airplane glyph when airplane mode is on.",
+  "description": "Replaces the row of status icons in the GNOME 51 quick-settings button with one ring: Wi-Fi in the centre when connected, four dots below that light up with the volume, an airplane in airplane mode, and an empty ring when offline.",
   "uuid": "ringtray@hermes",
   "shell-version": [
     "51"
   ],
-  "version": 3,
+  "version": 4,
   "url": "https://github.com/0888269/iphone-duo-3in1-statusbar-gnome51"
 }
