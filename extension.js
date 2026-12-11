@@ -94,23 +94,18 @@ class RingIndicator extends St.DrawingArea {
         cr.scale(s, s);
         cr.setSourceRGBA(...ink);
 
-        // 飞行模式优先：中心换成飞机，音量点没有意义就一起省掉
+        // 中心字形三选一：飞行模式画飞机，联网画 Wi-Fi，离线留空心环
         if (this._airplane) {
             cr.mask(new Cairo.SurfacePattern(this._arcMask));
             cr.mask(new Cairo.SurfacePattern(this._planeMask));
-            cr.restore();
-            return;
+        } else {
+            cr.mask(new Cairo.SurfacePattern(
+                this._connected ? this._wifiMask : this._arcMask));
         }
-
-        // 没联网就只留个空心环，别显示"有 Wi-Fi"却其实没网
-        cr.mask(new Cairo.SurfacePattern(
-            this._connected ? this._wifiMask : this._arcMask));
         cr.restore();
 
-        if (!this._connected)
-            return;
-
-        // 四个音量点：和蒙版同一坐标，0 全淡，之后每 25% 亮一个
+        // 四个音量点跟网络状态无关，始终照画：和蒙版同一坐标，
+        // 0 全淡，之后每 25% 亮一个
         const cx = dx + MASK_SIZE / 2 * s;
         const cy = dy + MASK_SIZE / 2 * s;
         const R = ARC_RADIUS * s;

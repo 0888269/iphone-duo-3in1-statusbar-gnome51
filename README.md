@@ -18,8 +18,9 @@ airplane mode stay where they were.
   and the overview.
 - Four dots on the lower arc map to volume: silent shows none, 1–25% lights
   one, 25–50% two, 50–75% three, 75% to full lights all four.
-- Without an active connection the centre is left empty and the dots are
-  dropped, so the icon never claims Wi-Fi that isn't there.
+- Without an active connection the centre is left empty, so the icon never
+  claims Wi-Fi that isn't there. The dots are independent of the network and
+  are always drawn.
 - In airplane mode the centre becomes an airplane, and the ring stays put so
   the icon keeps its footprint.
 - The button itself is untouched: clicks, keyboard focus, the menu anchor
@@ -84,7 +85,7 @@ MIT for the code. The Adwaita glyph keeps its own licence, noted above.
 - 隐藏原生图标（网络、蓝牙、音量、亮度、电池等），在同一位置画一个圆环。
 - 圆环和 Wi-Fi 取自参考图，作为 alpha 蒙版填充主题前景色，因此会跟随明暗主题和概述页自动变色。
 - 下方弧线上四个点对应音量：静音全灰，1 到 25% 亮一个，25 到 50% 亮两个，50 到 75% 亮三个，75% 到满音量四个全亮。
-- 没有已激活的连接时中心留空、四个点也不画，避免显示着 Wi-Fi 其实没网。
+- 没有已激活的连接时中心留空，避免显示着 Wi-Fi 其实没网；四个点和网络无关，始终照画。
 - 飞行模式时中心换成飞机；圆环留在原处，图标占位不变。
 - 按钮本身没动，点击、键盘焦点、菜单锚点和菜单内容都是原生的；原生图标即使被系统重新 show 出来，也会被再次藏回去。
 
