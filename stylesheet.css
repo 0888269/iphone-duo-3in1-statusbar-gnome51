@@ -1,0 +1,6 @@
+.ringtray-canvas {
+    /* 正方形画布，弧径约 82% → 0.82 × 1.3em ≈ 1.07em，与原生图标 1.091em 相当 */
+    width: 1.3em;
+    height: 1.3em;
+    margin: 0 3px;
+}
