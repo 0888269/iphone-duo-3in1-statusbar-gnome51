@@ -57,9 +57,14 @@ Log out and back in again.
   are all 116×116 with the arc centre at (58, 58); the airplane is Adwaita's
   `airplane-mode-symbolic`, rasterised to the same optical size as the Wi-Fi.
 
+## Credits
+
+The airplane glyph is `airplane-mode-symbolic` from the Adwaita icon theme
+(51.0), rasterised to a mask. Adwaita is dual-licensed LGPL-3.0 / CC-BY-SA-3.0.
+
 ## License
 
-MIT
+MIT for the code. The Adwaita glyph keeps its own licence, noted above.
 
 ---
 
@@ -105,6 +110,10 @@ rm -rf ~/.local/share/gnome-shell/extensions/ringtray@hermes
 - 用了三个内部接口：`quickSettings._indicators` 决定插在哪，`status/volume.js` 的 `getMixerControl()` 取音量，`status/rfkill.js` 的 `getRfkillManager()` 取飞行模式。以后 Shell 大版本动这三处，扩展要跟着改。
 - 三张字形蒙版（`ring-base.png`、`ring-arc.png`、`plane-base.png`）统一 116×116、弧心在 (58, 58)；飞机取自 Adwaita 的 `airplane-mode-symbolic`，栅格化到跟 Wi-Fi 相近的视觉大小。
 
+## 致谢
+
+飞机图标取自 Adwaita 图标主题（51.0）的 `airplane-mode-symbolic`，栅格化为蒙版。Adwaita 采用 LGPL-3.0 / CC-BY-SA-3.0 双许可。
+
 ## 许可
 
-MIT
+代码 MIT；Adwaita 的飞机图标仍按其原许可。
